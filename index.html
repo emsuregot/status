@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>jeffnet status</title>
+  <meta name="description" content="Is jeffnet up? Live status of the blog and the bot.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #fcfcfb; --text: #222; --muted: #6b6b68; --border: #e4e4e0;
+      --up: #2e9e57; --partial: #d9a21b; --down: #e6333f; --none: #dcdcd8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #1b1b1a; --text: #e8e8e5; --muted: #9a9a95; --border: #333331; --none: #2e2e2c; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 1.0625rem/1.65 "Source Serif 4", Georgia, serif; -webkit-font-smoothing: antialiased; }
+    main { max-width: 680px; margin: 0 auto; padding: 64px 24px 96px; }
+    a { color: inherit; text-decoration-color: var(--border); text-underline-offset: 4px; }
+    h1 { margin: 0 0 6px; font-size: 1.875rem; line-height: 1.2; font-weight: 600; }
+    .intro { margin: 0 0 32px; color: var(--muted); }
+    .banner { display: flex; align-items: center; gap: 12px; margin: 0 0 40px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 6px; font-size: 1.1875rem; font-weight: 600; }
+    .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--none); }
+    .is-up .dot { background: var(--up); }
+    .is-partial .dot { background: var(--partial); }
+    .is-down .dot { background: var(--down); }
+    .service { padding: 20px 0; border-top: 1px solid var(--border); }
+    .service:last-child { border-bottom: 1px solid var(--border); }
+    .row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+    .name { font-weight: 600; }
+    .state { color: var(--muted); font-size: 0.9375rem; }
+    .state b { font-weight: 600; }
+    .is-up .state b { color: var(--up); }
+    .is-down .state b { color: var(--down); }
+    .bars { display: flex; gap: 3px; height: 28px; margin: 12px 0 6px; }
+    .bar { flex: 1; min-width: 0; border-radius: 2px; background: var(--none); }
+    .bar.up { background: var(--up); }
+    .bar.partial { background: var(--partial); }
+    .bar.down { background: var(--down); }
+    .legend { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.8125rem; }
+    .foot { margin-top: 32px; color: var(--muted); font-size: 0.9375rem; }
+    .error { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="title">Status</h1>
+    <p class="intro" id="intro"></p>
+    <div class="banner" id="banner"><span class="dot"></span><span id="banner-text">Checking…</span></div>
+    <div id="services"></div>
+    <p class="foot" id="foot"></p>
+  </main>
+
+  <script>
+    var DAYS = 30;
+
+    function esc(text) {
+      return String(text).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+
+    function ago(time) {
+      var minutes = Math.max(0, Math.round((Date.now() - time) / 60000));
+
+      if (minutes < 1) { return "just now"; }
+      if (minutes < 60) { return minutes + " min ago"; }
+
+      var hours = Math.floor(minutes / 60);
+
+      if (hours < 48) { return hours + (hours === 1 ? " hour ago" : " hours ago"); }
+
+      return Math.floor(hours / 24) + " days ago";
+    }
+
+    function dayKey(time) {
+      var d = new Date(time);
+
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    // One small bar for each of the last 30 days: green all up, amber some down, red mostly down, grey no data.
+    function bars(rows) {
+      var byDay = {};
+
+      rows.forEach(function (row) {
+        var key = dayKey(row[0]);
+
+        byDay[key] = byDay[key] || { up: 0, all: 0 };
+        byDay[key].all += 1;
+        byDay[key].up += row[1];
+      });
+
+      var html = "";
+
+      for (var i = DAYS - 1; i >= 0; i--) {
+        var key = dayKey(Date.now() - i * 86400000);
+        var day = byDay[key];
+        var kind = "";
+        var title = key + ": no data";
+
+        if (day) {
+          var share = day.up / day.all;
+
+          kind = share === 1 ? "up" : share >= 0.5 ? "partial" : "down";
+          title = key + ": " + Math.round(share * 1000) / 10 + "% up";
+        }
+
+        html += '<span class="bar ' + kind + '" title="' + esc(title) + '"></span>';
+      }
+
+      return html;
+    }
+
+    function uptime(rows) {
+      if (!rows.length) { return "no data yet"; }
+
+      var up = rows.reduce(function (sum, row) { return sum + row[1]; }, 0);
+
+      return (Math.round((up / rows.length) * 1000) / 10) + "% up";
+    }
+
+    function get(file) {
+      return fetch(file + "?v=" + Math.floor(Date.now() / 60000), { cache: "no-cache" }).then(function (r) {
+        if (!r.ok) { throw new Error(file); }
+        return r.json();
+      });
+    }
+
+    Promise.all([get("status.config.json"), get("status.json"), get("history.json").catch(function () { return {}; })]).then(function (data) {
+      var config = data[0], status = data[1], history = data[2];
+
+      document.getElementById("title").textContent = config.title || "Status";
+      document.title = config.title || "Status";
+      document.getElementById("intro").textContent = config.intro || "";
+
+      var services = status.services || [];
+      var down = services.filter(function (s) { return !s.up; }).length;
+      var banner = document.getElementById("banner");
+
+      banner.className = "banner " + (down === 0 ? "is-up" : down === services.length ? "is-down" : "is-partial");
+      document.getElementById("banner-text").textContent =
+        down === 0 ? "All systems running" : down === services.length ? "Everything is down" : down + " of " + services.length + " services have a problem";
+
+      document.getElementById("services").innerHTML = services.map(function (service) {
+        var rows = (history[service.id] || []).filter(function (row) { return row[0] > Date.now() - DAYS * 86400000; });
+
+        return '<section class="service ' + (service.up ? "is-up" : "is-down") + '">' +
+          '<div class="row"><span class="name">' + esc(service.name) + '</span>' +
+          '<span class="state"><b>' + (service.up ? "Up" : "Down") + "</b>" +
+          (service.up ? " · " + service.ms + " ms" : "") + " · since " + esc(ago(service.since)) + "</span></div>" +
+          '<div class="bars">' + bars(rows) + "</div>" +
+          '<div class="legend"><span>' + DAYS + ' days ago</span><span>' + esc(uptime(rows)) + "</span><span>Today</span></div></section>";
+      }).join("");
+
+      document.getElementById("foot").innerHTML = "Last checked " + esc(ago(status.updated)) +
+        ' · <a href="https://jeffnet.blog/">jeffnet.blog</a>';
+    }).catch(function () {
+      document.getElementById("banner-text").innerHTML = '<span class="error">No results yet. The first check runs soon.</span>';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "title": "jeffnet status",
+  "intro": "Is everything running? This page checks every few minutes.",
+  "services": [
+    { "id": "blog", "name": "Blog", "url": "https://jeffnet.blog/" },
+    { "id": "feed", "name": "RSS feed", "url": "https://jeffnet.blog/feed.xml" }
+  ]
+}
