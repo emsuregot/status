@@ -43,12 +43,11 @@
     .foot { margin-top: 32px; color: var(--muted); font-size: 0.9375rem; }
     .error { color: var(--muted); }
   
-/* Accent colour for links, and a fine grain over every page */
-:root { --accent: #526D50; --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.6 -1.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E"); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #8FA58B; --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.6 -1.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E"); } }
-:root[data-theme="dark"] { --accent: #8FA58B; --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.6 -1.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E"); }
-body::after { content: ""; position: fixed; inset: 0; z-index: 9998; pointer-events: none; opacity: 0.17; background-image: var(--grain); background-size: 220px 220px; }
-@media print { body::after { display: none !important; } }
+/* Accent colour for links */
+:root { --accent: #526D50; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #8FA58B; } }
+:root[data-theme="dark"] { --accent: #8FA58B; }
+@media print {  }
     a { color: var(--accent); text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent); }
     .top a { color: var(--muted); }
     .top a:hover { color: var(--accent); }
