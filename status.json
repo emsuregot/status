@@ -1,11 +1,11 @@
 {
- "updated": 1797745320773,
+ "updated": 1797765277972,
  "services": [
   {
    "id": "blog",
    "name": "Blog",
    "up": true,
-   "ms": 305,
+   "ms": 752,
    "code": 200,
    "since": 1796573344451
   },
@@ -13,7 +13,7 @@
    "id": "feed",
    "name": "RSS feed",
    "up": true,
-   "ms": 218,
+   "ms": 307,
    "code": 200,
    "since": 1796573344451
   }
